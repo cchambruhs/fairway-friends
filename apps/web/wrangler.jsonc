@@ -1,5 +1,5 @@
 // Fairway Friends production Worker on Caleb's own Cloudflare account.
-// Replace database_id after running: npx wrangler d1 create fairway-friends
+// D1 created 2026-12-05 (region ENAM); migrations 0000-0008 applied remotely.
 // Secrets (never commit): npx wrangler secret put AUTH_SECRET  and  npx wrangler secret put OWNER_EMAIL
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "fairway-friends",
-      "database_id": "00000000-0000-4000-8000-000000000000",
+      "database_id": "cd01340b-3033-48bd-8bab-93b0ee50bd57",
       "migrations_dir": "drizzle"
     }
   ],
