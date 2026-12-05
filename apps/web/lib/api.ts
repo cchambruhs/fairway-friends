@@ -1,7 +1,7 @@
-import {getChatGPTUser} from '../app/chatgpt-auth';
+import {getSessionUser} from '../app/auth';
 import {env} from 'cloudflare:workers';
 import {isOwner} from './policy.mjs';
-export async function canManage(){return isOwner(await getChatGPTUser(),env.OWNER_EMAIL||'');}
+export async function canManage(){return isOwner(await getSessionUser(),env.OWNER_EMAIL||'');}
 export function checkOrigin(request:Request){const origin=request.headers.get('origin');if((origin&&origin!==new URL(request.url).origin)||request.headers.get('sec-fetch-site')==='cross-site')return Response.json({error:'Use the app to make this change.'},{status:403});return null;}
 export async function authorize(request:Request){const originError=checkOrigin(request);if(originError)return originError;if(!await canManage())return Response.json({error:'Only the clubhouse owner can change player profiles, refresh cards or upload CSV files.'},{status:403});return null;}
 export async function readBody(request:Request,max=1500000){
