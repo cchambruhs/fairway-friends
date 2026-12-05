@@ -2,7 +2,7 @@ import {getDb} from '../db';
 import {rounds,players} from '../db/schema';
 import {eq} from 'drizzle-orm';
 import {env} from 'cloudflare:workers';
-import {persistPublicRound,roundFingerprint,backfillRoundFingerprints,seedData} from './persistence.mjs';
+import {persistPublicRound,roundFingerprint,backfillRoundFingerprints,seedData,verifyRoundsReadback} from './persistence.mjs';
 import seed from './seed.json';
 import distances from './distance-supplement.json';
 import {mergeRounds} from './stats.mjs';
@@ -22,8 +22,9 @@ export async function saveRounds(incoming:any[],existing:any[]=[]){
  const combined=mergeRounds(existing,incoming);
  const updated=combined.filter(r=>r!==previous.get(r.id)).map(validateRound);
  for(const r of updated){const fingerprint=await roundFingerprint(r);statements.push(db.insert(rounds).values({id:r.id,data:JSON.stringify(r),fingerprint}).onConflictDoUpdate({target:rounds.id,set:{data:JSON.stringify(r),fingerprint}}));for(const p of r.players.filter((p:any)=>!p.isTeam))statements.push(db.insert(players).values({username:p.username,data:JSON.stringify({username:p.username,name:p.name,pdgaNumber:null})}).onConflictDoNothing());}
- await db.batch(statements as any);
- return combined;
+ if(statements.length)await db.batch(statements as any);
+ const check=await verifyRoundsReadback(env.DB,updated);
+ return Object.assign(combined,{verified:check.verified});
 }
 export async function linkPlayer(username:string,number:string|null,fullName:string){
  const data=await readData();const player=data.players.find(p=>p.username===username);if(!player)throw new Error('Player not found.');
@@ -35,5 +36,7 @@ export async function linkPlayer(username:string,number:string|null,fullName:str
 
 export async function insertPublicRound(round:any,_existing:any[]){
  if(!env.DB)throw new Error('Import storage is temporarily unavailable.');
- return persistPublicRound(env.DB,validateRound(round),_existing);
+ const result=await persistPublicRound(env.DB,validateRound(round),_existing);
+ await verifyRoundsReadback(env.DB,[result.round]);
+ return {...result,verified:true};
 }

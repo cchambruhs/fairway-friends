@@ -51,3 +51,18 @@ export async function seedData(db,seed){
  ]);
  return true;
 }
+
+/**
+ * Read saved rounds back from the database and confirm each one matches what
+ * was written (same scores, pars and roster, same fingerprint). An import is
+ * only reported as saved after this passes.
+ */
+export async function verifyRoundsReadback(db,expected){
+ if(!expected.length)return {verified:0};
+ const ids=[...new Set(expected.map(r=>r.id))],found=new Map();
+ for(let i=0;i<ids.length;i+=50){const chunk=ids.slice(i,i+50);const rows=(await db.prepare(`SELECT id,data,fingerprint FROM rounds WHERE id IN (${chunk.map(()=>'?').join(',')})`).bind(...chunk).all()).results;for(const row of rows)found.set(row.id,row);}
+ const missing=[],mismatched=[];
+ for(const r of expected){const row=found.get(r.id);if(!row){missing.push(r.id);continue;}const saved=JSON.parse(row.data),want=await roundFingerprint(r);if(row.fingerprint!==want||await roundFingerprint(saved)!==want)mismatched.push(r.id);}
+ if(missing.length||mismatched.length)throw new Error(`Database readback failed: ${missing.length} missing, ${mismatched.length} different from what was sent. Nothing should be treated as imported until this is fixed.`);
+ return {verified:expected.length};
+}

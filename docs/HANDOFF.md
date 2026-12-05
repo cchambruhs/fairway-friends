@@ -35,3 +35,10 @@ Pricing arithmetic is present, but payment processing and betting remain disable
 ## Sharing
 
 Repository visibility was confirmed public on November 6, 2026 after the owner changed it. Anyone can read/clone it. Push access still requires an invitation or an authorized integration. A private production database, credentials and hosting accounts are separate from repository access.
+
+## UDisc import additions (December 2026)
+
+- **Manual entry** (owner only): `lib/manual-round.mjs`, `{manual:{course,layout,date,pars,players}}` on `/api/import`, plus a "Manual entry" tab in the import modal. Preview first (`preview:true`), then save. Pars and scores are never guessed; unknown players get a provisional `manual:<name>` identity; a saved round at the same course/layout/start minute blocks the save.
+- **Database readback**: `verifyRoundsReadback` in `lib/persistence.mjs` re-reads every written round and compares fingerprints. Link, CSV and manual imports now only report success after it passes (`verified` in the API response).
+- **Offline CSV preview**: `node scripts/preview-udisc-csv.mjs <export.csv> [--existing data.json] [--aliases aliases.json] [--json out.json]` (from apps/web) runs the real parser and dedupe planner and writes nothing. Use it to reconcile the October 28, 2026 history export before importing it.
+- Not yet done: the real October 28 CSV has not been previewed or imported (file not yet supplied); no browser QA of the new tab.
