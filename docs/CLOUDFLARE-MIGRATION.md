@@ -21,3 +21,10 @@ Signing in with that email then reuses the old id. Polsia itself holds 1 account
 Built with `npm run build`, ran `wrangler dev --local` on the build, applied migrations 0000-0008: request code -> email binding
 called -> wrong code 401 -> cross-site 403 -> right code sets cookie -> `/api/data` shows signed in -> sign-out ends session.
 Forged `oai-authenticated-user-*` headers are ignored. Not yet deployed to Cloudflare.
+
+## Google sign-in (free)
+`/api/auth/google/start` → Google → `/api/auth/google/callback` (state + PKCE, ID token claims checked: iss, aud, exp,
+email_verified). Same `users` row as email-code sign-in for the same email. Needs secrets `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET`; authorized redirect URI `https://fairwayleagueplay.com/api/auth/google/callback`.
+Without them the button falls back to an error message and email codes still work.
+Note: Cloudflare Email Service on the free Workers plan only delivers to verified destination addresses.

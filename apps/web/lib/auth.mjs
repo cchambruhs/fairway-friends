@@ -83,13 +83,46 @@ export async function verifyCode(db, rawEmail, rawCode, secret, now = Date.now()
   if (!row || !safeEqual(row.code_hash, await codeHash(email, code, secret))) throw invalid;
   const used = await db.prepare('DELETE FROM auth_codes WHERE email = ? AND code_hash = ? RETURNING email').bind(email, row.code_hash).first();
   if (!used) throw invalid; // a parallel request already used it
-  await db.prepare('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, NULL, ?) ON CONFLICT(email) DO NOTHING')
-    .bind('u_' + randomToken(16), email, now).run();
+  return createSession(db, email, null, now);
+}
+
+/** Finds or creates the user for a verified email and starts a session. */
+export async function createSession(db, rawEmail, name = null, now = Date.now()) {
+  const email = normalizeEmail(rawEmail);
+  const cleanName = typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : null;
+  await db.prepare('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = COALESCE(users.name, excluded.name)')
+    .bind('u_' + randomToken(16), email, cleanName, now).run();
   const user = await db.prepare('SELECT id, email, name FROM users WHERE email = ?').bind(email).first();
   const token = randomToken(32);
   await db.prepare('INSERT INTO sessions (token_hash, user_id, expires, created_at) VALUES (?, ?, ?, ?)')
     .bind(await sha256Hex('session:' + token), user.id, now + SESSION_TTL_MS, now).run();
   return { token, user: toSessionUser(user) };
+}
+
+export const randomState = () => randomToken(24);
+
+export async function pkceChallenge(verifier) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  let s = '';
+  for (const b of digest) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Checks the claims of a Google ID token received directly from Google's token endpoint over TLS
+ * (OIDC Core 3.1.3.7 allows skipping signature checks in that case). Returns { email, name }.
+ */
+export function readGoogleIdToken(idToken, clientId, now = Date.now()) {
+  const fail = () => { throw new AuthError('Google sign-in failed. Try again.', 401); };
+  const part = String(idToken ?? '').split('.')[1];
+  if (!part) fail();
+  let claims;
+  try { claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')), c => c.charCodeAt(0)))); } catch { fail(); }
+  if (!['https://accounts.google.com', 'accounts.google.com'].includes(claims.iss)) fail();
+  if (claims.aud !== clientId) fail();
+  if (typeof claims.exp !== 'number' || claims.exp * 1000 < now) fail();
+  if (claims.email_verified !== true || typeof claims.email !== 'string') throw new AuthError('Your Google account email is not verified.', 401);
+  return { email: normalizeEmail(claims.email), name: typeof claims.name === 'string' ? claims.name : null };
 }
 
 export async function readSession(db, token, now = Date.now()) {

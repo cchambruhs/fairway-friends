@@ -12,3 +12,7 @@ export function sessionCookie(token: string, maxAgeMs?: number): string;
 export function clearSessionCookie(): string;
 export function safeReturnPath(value: unknown): string;
 export function signInPath(returnTo?: string): string;
+export function createSession(db: D1Database, email: unknown, name?: string | null, now?: number): Promise<{ token: string; user: SessionUser }>;
+export function randomState(): string;
+export function pkceChallenge(verifier: string): Promise<string>;
+export function readGoogleIdToken(idToken: unknown, clientId: string, now?: number): { email: string; name: string | null };

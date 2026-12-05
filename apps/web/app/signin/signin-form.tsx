@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { safeReturnPath } from '../../lib/auth.mjs';
 
 async function post(path: string, body: unknown) {
@@ -16,6 +16,13 @@ export default function SignInForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const [googleError, setGoogleError] = useState<string | null>(null);
+  const [googleHref, setGoogleHref] = useState('/api/auth/google/start');
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setGoogleError(q.get('error'));
+    setGoogleHref('/api/auth/google/start?return_to=' + encodeURIComponent(safeReturnPath(q.get('return_to'))));
+  }, []);
 
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault(); setBusy(true); setError(''); setNote('');
@@ -38,6 +45,11 @@ export default function SignInForm() {
         <p className="eyebrow">FAIRWAY FRIENDS</p>
         <h2 id="signin-title">{step === 'email' ? 'Sign in' : 'Enter your code'}</h2>
         <p>{step === 'email' ? 'We will email you a 6-digit code. No password needed.' : `We sent a code to ${email}.`}</p>
+        {step === 'email' && <>
+          <a className="secondary" href={googleHref} style={{ display: 'flex', justifyContent: 'center', marginTop: 20, fontWeight: 600 }}>Continue with Google</a>
+          {googleError && <p className="form-error" role="alert">{googleError === 'google_unavailable' ? 'Google sign-in is not set up yet. Use your email instead.' : 'Google sign-in did not finish. Try again or use your email.'}</p>}
+          <p className="micro-note" style={{ textAlign: 'center', marginTop: 16 }}>or get a code by email</p>
+        </>}
         {step === 'email' ? (
           <form onSubmit={sendCode}>
             <label className="field" style={{ marginTop: 20 }}>Email

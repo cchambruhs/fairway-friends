@@ -52,3 +52,15 @@ test('helpers reject bad input and unsafe redirects',()=>{
  for(const bad of ['https://evil.com','//evil.com','/\\evil.com','javascript:alert(1)','/api/auth/verify'])assert.equal(safeReturnPath(bad),'/');
  assert.equal(safeReturnPath('/?tab=leagues&joinLeague=X'),'/?tab=leagues&joinLeague=X');
 });
+
+test('Google ID token claims are checked before a session is created',()=>withDb(async db=>{
+ const {readGoogleIdToken,createSession,pkceChallenge}=await import('../lib/auth.mjs');
+ const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');const tok=c=>`${b64({alg:'RS256'})}.${b64(c)}.sig`;
+ const good={iss:'https://accounts.google.com',aud:'cid',exp:2_000_000,email:'Dad@Gmail.com',email_verified:true,name:'Dad'};
+ assert.deepEqual(readGoogleIdToken(tok(good),'cid',1_000_000_000),{email:'dad@gmail.com',name:'Dad'});
+ for(const bad of [{...good,aud:'other'},{...good,iss:'https://evil.com'},{...good,exp:1},{...good,email_verified:false}])assert.throws(()=>readGoogleIdToken(tok(bad),'cid',1_000_000_000),e=>e.status===401);
+ assert.throws(()=>readGoogleIdToken('garbage','cid'),e=>e.status===401);
+ const a=await createSession(db,'dad@gmail.com','Dad',5);const {code}=await issueCode(db,'dad@gmail.com',SECRET,6);const b=await verifyCode(db,'dad@gmail.com',code,SECRET,7);
+ assert.equal(a.user.userId,b.user.userId,'Google and email code share one account');assert.equal(b.user.displayName,'Dad');
+ assert.equal(await pkceChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+}));
