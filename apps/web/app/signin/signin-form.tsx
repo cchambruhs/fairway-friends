@@ -72,6 +72,7 @@ export default function SignInForm() {
             </div>
           </form>
         )}
+        <p className="micro-note" style={{ marginTop: 18, textAlign: 'center' }}><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
       </main>
     </div>
   );
