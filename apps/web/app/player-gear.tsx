@@ -6,7 +6,7 @@ const empty=()=>({mold:'',manufacturer:'',plastic:'',weightGrams:''});
 export default function PlayerGear({player,gear,viewer,canManage,onChanged}:{player:any,gear:any,viewer:any,canManage:boolean,onChanged:any}){
  const [editing,setEditing]=useState(false),[brand,setBrand]=useState(''),[relationship,setRelationship]=useState('favorite'),[discs,setDiscs]=useState<any[]>(Array.from({length:5},empty)),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const mine=viewer?.claimedUsername===player.username,mayEdit=canManage||mine,mayClaim=viewer?.signedIn&&!gear?.claimed&&!viewer?.claimedUsername;
- const signIn='/signin-with-chatgpt?return_to='+encodeURIComponent('/?player='+encodeURIComponent(player.username));
+ const signIn='/signin?return_to='+encodeURIComponent('/?player='+encodeURIComponent(player.username));
  function edit(){setBrand(gear?.brand||'');setRelationship(gear?.relationship||'favorite');setDiscs(Array.from({length:5},(_,i)=>gear?.discs?.[i]?{...gear.discs[i],weightGrams:gear.discs[i].weightGrams??''}:empty()));setError('');setEditing(true);}
  function change(i:number,key:string,value:string){setDiscs(prev=>prev.map((d,n)=>n===i?{...d,[key]:value}:d));}
  function move(i:number,dir:number){setDiscs(prev=>{const copy=[...prev];[copy[i],copy[i+dir]]=[copy[i+dir],copy[i]];return copy});}

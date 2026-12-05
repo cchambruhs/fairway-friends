@@ -1,0 +1,29 @@
+// Fairway Friends production Worker on Caleb's own Cloudflare account.
+// D1 created 2026-12-05 (region ENAM); migrations 0000-0008 applied remotely.
+// Secrets (never commit): npx wrangler secret put AUTH_SECRET  and  npx wrangler secret put OWNER_EMAIL
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fairway-friends",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fairway-friends",
+      "database_id": "cd01340b-3033-48bd-8bab-93b0ee50bd57",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "fairway-friends-photos" }],
+  // Cloudflare Email Service: sign-in codes are sent from this domain.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    "AUTH_EMAIL_FROM": "Fairway Friends <signin@fairwayleagueplay.com>"
+  },
+  "routes": [
+    { "pattern": "fairwayleagueplay.com", "custom_domain": true },
+    { "pattern": "www.fairwayleagueplay.com", "custom_domain": true }
+  ],
+  "observability": { "enabled": true }
+}
